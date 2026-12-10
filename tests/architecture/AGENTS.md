@@ -1,6 +1,6 @@
 # Architecture acceptance
 
-The rendered smoke fixture pairs the compiled Codex browser with a disposable engine and optionally a real Windows window. `codex_smoke_entry.js` observes trusted input only in the test copy. `codex_browser_smoke.py` checks the browser observations against the engine and disk. `codex_cloud_pr.py` dispatches the browser check and validates its commit and run identifier. `browser_artifact_contract.py` inspects the ordinary bundle and launches release binaries with a runtime-only search path. [Rendered UI procedures](../../docs/BUILDING.md#rendered-ui-smoke-checks)
+The rendered smoke fixture runs the compiled web app in the local Codex browser against a disposable headless engine and optionally a real Windows window. `codex_smoke_entry.js` observes trusted input only in the test copy. `codex_browser_smoke.py` checks the browser observations against the engine and disk. `browser_artifact_contract.py` inspects the ordinary bundle and launches release binaries with a runtime-only search path. [Rendered UI procedures](../../docs/BUILDING.md#rendered-ui-smoke-checks)
 
 `layout_contract.py` copies maintained files to a disposable checkout, rebuilds a browser bundle after clearing it and verifies the same saved map job through CLI, MCP and the paired API. It assembles and inspects a fixture MSI and checks work-directory ignore rules.
 
@@ -18,7 +18,7 @@ These tests invoke packaged-style executables through public entry points agains
 
 `browser_fanout_contract.py` fills the paired host's event slots, pauses one TCP reader while two others consume settings changes, and checks each reader against the final engine snapshot. It also checks the first event after a headless start, shutdown and external restart.
 
-`agent_trial.py` prepares equivalent fixture profiles and records each fresh agent's CLI arguments or MCP request and displayed result. The verifier reads each library and checks the bytes in its cache. `monitor_change_contract.py` exercises one native fixture window on the active desktop and waits for the operator to change the actual Windows display configuration.
+`agent_trial.py` prepares equivalent fixture profiles and records each fresh agent's CLI arguments or MCP request and displayed result. The verifier reads each library and checks the bytes in its cache. `monitor_layout.py` reads attached Windows displays for the monitor fixtures. `monitor_change_contract.py` saves the fixture window on the primary or explicitly named display. It verifies offline reopen, Reset and resizing after an actual layout change.
 
 `monitor_overlap_contract.py` tests a window that crosses two adjacent monitor work areas. On unshown Windows desktops, the writer saves the real window and the reader reopens it offline. Supply an earlier build as the writer to cover existing preferences.
 

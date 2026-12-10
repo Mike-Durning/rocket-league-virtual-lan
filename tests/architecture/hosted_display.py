@@ -9,7 +9,8 @@ from pathlib import Path
 import tempfile
 import time
 
-from monitor_change_contract import displays, stable_change, verify
+from monitor_change_contract import verify
+from monitor_layout import displays, select_display, stable_change
 from native_window import PhysicalPixels
 from private_desktop import InputDesktop, bind, user
 
@@ -105,7 +106,7 @@ def main():
         parser.error("Supply --bin and --evidence to run the application qualification")
     with PhysicalPixels(), InputDesktop():
         before = displays()
-        device = next((m for m in before if not m["primary"]), before[0])["device"]
+        device = select_display(before)["device"]
         if args.probe:
             initial_size = current_bounds(device)
             with change_hosted_resolution(device) as changed:

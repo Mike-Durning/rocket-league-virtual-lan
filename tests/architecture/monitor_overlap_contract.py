@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from monitor_change_contract import displays
+from monitor_layout import displays
 from native_window import NativeWindow, PhysicalPixels, centered, checked, set_position, wait_geometry
 from native_window_contract import controls
 from on_demand_contract import observe_exit, wait_for
