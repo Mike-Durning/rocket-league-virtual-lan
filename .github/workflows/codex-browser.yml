@@ -13,13 +13,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
-      - name: Check Codex Cloud configuration
+      - name: Check the Codex CI identity
         env:
-          CLOUD_ENVIRONMENT: ${{ vars.CODEX_BROWSER_ENVIRONMENT }}
           HAS_CI_IDENTITY: ${{ secrets.CODEX_CI_ACCESS_TOKEN != '' }}
         run: |
-          if [[ -z "$CLOUD_ENVIRONMENT" || "$HAS_CI_IDENTITY" != "true" ]]; then
-            echo "::error::Configure the repository's browser-enabled Codex Cloud environment and CI identity."
+          if [[ "$HAS_CI_IDENTITY" != "true" ]]; then
+            echo "::error::Configure CODEX_CI_ACCESS_TOKEN for a dedicated Codex identity with access to this repository and Cloud Browser Use."
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Install the cloud dispatcher
         working-directory: ${{ runner.temp }}
-        run: npm install --prefix "$RUNNER_TEMP/dispatcher" @openai/codex@0.171.0
+        run: npm install --prefix "$RUNNER_TEMP/dispatcher" @openai/codex@0.175.0
       - name: Authenticate the CI identity
         env:
           CODEX_CI_ACCESS_TOKEN: ${{ secrets.CODEX_CI_ACCESS_TOKEN }}
@@ -41,9 +40,14 @@ jobs:
         env:
           CODEX_HOME: ${{ runner.temp }}/codex-ci
           CODEX_BROWSER_ENVIRONMENT: ${{ vars.CODEX_BROWSER_ENVIRONMENT }}
-          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
           export PATH="$RUNNER_TEMP/dispatcher/node_modules/.bin:$PATH"
-          python3 tests/architecture/codex_cloud_pr.py --base "$BASE_BRANCH" --pr "$PR_NUMBER" --commit "$HEAD_COMMIT" --report "$RUNNER_TEMP/codex-result.json"
+          python3 tests/architecture/codex_cloud_pr.py --pr "$PR_NUMBER" --commit "$HEAD_COMMIT" --report "$RUNNER_TEMP/codex-result.json"
+      - name: Retain the verified browser observations
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codex-browser-result
+          path: ${{ runner.temp }}/codex-result.json
+          if-no-files-found: error
