@@ -37,11 +37,12 @@ def displays():
     return sorted(attached, key=lambda item: item["device"])
 
 
-def stable_change(before):
+def stable_change(before, timeout=None):
     def layout(monitors):
         return [(m["device"], m["bounds"], m["primary"]) for m in monitors]
     previous, changed_at = None, None
-    while True:
+    deadline = time.monotonic() + timeout if timeout is not None else None
+    while deadline is None or time.monotonic() < deadline:
         current = displays()
         if current and layout(current) != layout(before):
             if current != previous:
@@ -52,6 +53,7 @@ def stable_change(before):
             changed_at = None
         previous = current
         time.sleep(1)
+    raise TimeoutError("Windows did not report a stable change to the display configuration")
 
 
 def save(path, value):
@@ -60,7 +62,7 @@ def save(path, value):
     pending.replace(path)
 
 
-def verify(binaries, folder, evidence):
+def verify(binaries, folder, evidence, change_layout=stable_change):
     profile, marker = folder / "MonitorReview", folder / "connected"
     desktop_exe = binaries / "rl-desktop.exe"
     title = f"RL LAN Companion — {profile.name}"
@@ -125,7 +127,7 @@ def verify(binaries, folder, evidence):
             assert ready["engine_after_close"] == {"running": False}
             save(evidence / "monitor-before.json", ready)
             print("READY", json.dumps(selected), flush=True)
-            after = stable_change(before)
+            after = change_layout(before)
             recovered, geometry, ui = reopen_offline()
             assert ui["theme"] == theme and ui["navigation"] == ready["baseline_controls"]["navigation"]
             assert any(geometry["work_area_px"] == m["work_area"] for m in after)

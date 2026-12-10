@@ -13,7 +13,10 @@ permissions:
 jobs:
   display:
     runs-on: windows-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,4 +28,8 @@ jobs:
           Write-Output "Windows session $sessionId"
           Get-CimInstance Win32_VideoController | Format-Table Name,CurrentHorizontalResolution,CurrentVerticalResolution
           if ($sessionId -eq 0) { throw 'The hosted worker is in service session 0. Interactive display qualification needs a signed-in desktop.' }
-          python -c "import sys; sys.path.insert(0, 'tests/architecture'); from monitor_change_contract import displays; from private_desktop import InputDesktop; from contextlib import ExitStack; s=ExitStack(); d=s.enter_context(InputDesktop()); print('Input desktop:', d.name, 'Displays:', displays()); s.close()"
+          python tests/architecture/hosted_display.py --probe
+      - name: Build the Windows client and headless engine
+        run: cargo build --locked -p rl-desktop -p rl-cli -p rl-engine-worker
+      - name: Change the hosted display and reopen the saved window offline
+        run: python -u tests/architecture/hosted_display.py --bin .local/target/debug --evidence "$env:RUNNER_TEMP/monitor-qualification"

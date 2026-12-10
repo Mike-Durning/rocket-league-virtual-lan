@@ -38,6 +38,8 @@ These tests invoke packaged-style executables through public entry points agains
 
 `tray_contract.py` and the monitor-change fixture use `InputDesktop` to run a disposable window on the active Windows desktop. `tray_controls.ps1` tracks the same Explorer icon across filters and selects visible menu items owned by the fixture shell. `tray_badge_capture.py` reads the painted digits from that button's screen bounds. [Procedure](../../docs/BUILDING.md#checkout-local-dev-and-browser-review)
 
+`hosted_display.py` supplies the configuration change on a disposable GitHub-hosted Windows VM. It verifies a supported alternate resolution, reuses the ordinary offline-reopen procedure and restores the runner's original mode.
+
 `native_appearance_review.py` coordinates visible Codex browser edits with the native controls on a separate profile. The final browser theme change acknowledges the native reply after the reviewer checks the rendered navigation.
 
 `native_input_contract.py` compares native navigation with the engine idle and under MCP imports. On the private desktop, `navigation_controls.ps1` identifies sidebar tabs and observes keyboard focus. `native_navigation.py` moves focus with an arrow key and activates the tab with Return. Its optional accessibility mode times the Windows UI Automation Toggle call. `native_frame.py` reads the verified window's client pixels. Both paired status reads must show a full queue for a transition to enter the loaded comparison.
