@@ -1,0 +1,28 @@
+name: Windows display qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [qualification/windows-display]
+    paths:
+      - .github/workflows/windows-display.yml
+      - tests/architecture/hosted_display.py
+      - tests/architecture/monitor_change_contract.py
+permissions:
+  contents: read
+
+jobs:
+  display:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the runner's interactive display
+        shell: pwsh
+        run: |
+          $sessionId = (Get-Process -Id $PID).SessionId
+          Write-Output "Windows session $sessionId"
+          Get-CimInstance Win32_VideoController | Format-Table Name,CurrentHorizontalResolution,CurrentVerticalResolution
+          if ($sessionId -eq 0) { throw 'The hosted worker is in service session 0. Interactive display qualification needs a signed-in desktop.' }
+          python -c "import sys; sys.path.insert(0, 'tests/architecture'); from monitor_change_contract import displays; from private_desktop import InputDesktop; from contextlib import ExitStack; s=ExitStack(); d=s.enter_context(InputDesktop()); print('Input desktop:', d.name, 'Displays:', displays()); s.close()"
