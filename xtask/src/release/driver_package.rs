@@ -2,7 +2,9 @@ use anyhow::{Result, ensure};
 use std::path::Path;
 pub(super) fn stage(bundle: &Path, source: &Path, output: &Path) -> Result<()> {
     copy_tree(bundle, &output.join("driver"), &mut 0)?;
-    copy_tree(source, &output.join("driver-source"), &mut 0)?;
+    let mut source_bytes = 0;
+    copy_tree(source, &output.join("driver-source"), &mut source_bytes)?;
+    ensure!(source_bytes > 0, "Driver source bundle is empty");
     let driver = output.join("driver");
     ensure!(
         std::fs::read_dir(&driver)?.filter_map(Result::ok).any(|f| f

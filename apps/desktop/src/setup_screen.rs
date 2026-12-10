@@ -5,6 +5,7 @@ use eframe::egui;
 pub enum SetupAction {
     Repair,
     Uninstall,
+    ApplyUpdate,
 }
 
 /// The native installer owns privileged effects. Browser review uses the identical form.
@@ -34,7 +35,7 @@ impl SetupScreen {
     pub fn show(&mut self, ui: &mut egui::Ui) -> Option<SetupAction> {
         self.targets.begin(ui.ctx().viewport_rect());
         let action=egui::CentralPanel::default().show(ui,|ui|{
-            ui.heading("Virtual LAN setup").review(&self.targets,"setup.title","Virtual LAN setup","heading");
+            ui.heading("Network Setup").review(&self.targets,"setup.title","Network Setup","heading");
             ui.label("Install or repair the protected game integration, signed virtual network adapter and broker service.");
             ui.separator();
             let label=ui.label("Application payload folder");
@@ -44,10 +45,11 @@ impl SetupScreen {
             if self.signed {ui.label("Publisher-signed distribution build");}
             else {ui.colored_label(ui.visuals().warn_fg_color,"Development build. Public distribution requires a signed payload and driver package.");}
             ui.add_space(12.);
-            let action=ui.horizontal(|ui|{
+            let action=ui.horizontal_wrapped(|ui|{
                 let repair=ui.add_enabled(!self.busy,egui::Button::new("Install / repair")).review(&self.targets,"setup.repair","Install or repair privileged integration","button");
                 let uninstall=ui.add_enabled(!self.busy,egui::Button::new("Remove game integration")).review(&self.targets,"setup.uninstall","Remove game integration","button");
-                if repair.clicked(){Some(SetupAction::Repair)} else if uninstall.clicked(){Some(SetupAction::Uninstall)} else {None}
+                let update=ui.add_enabled(self.signed && !self.busy,egui::Button::new("Apply installed update")).review(&self.targets,"setup.apply_update","Apply installed update","button");
+                if repair.clicked(){Some(SetupAction::Repair)} else if uninstall.clicked(){Some(SetupAction::Uninstall)} else if update.clicked(){Some(SetupAction::ApplyUpdate)} else {None}
             }).inner;
             ui.separator();
             ui.label(&self.status);

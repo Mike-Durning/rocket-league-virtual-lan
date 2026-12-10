@@ -12,7 +12,7 @@ Preserve recovery when a versioned desktop/launcher/broker fails. A forwarded se
 | `main.rs` | Parse entry arguments and compose domain services | Typed boundary / explicit ownership |
 
 ## 4. Data Flow (Inbound/Outbound)
-- Input: OS launch/deep link, protected activation state and publisher feed.
+- Input: OS launch/deep link, protected activation state, optional publisher feed or explicit Network Setup request.
 - Processing: Run the selected version, monitor health, fetch signed changes when idle, request broker activation/rollback. The table identifies which component owns each step.
 - Output: Healthy desktop or recoverable failure; no direct privileged replacement. Route effects back through the documented domain boundary; do not invert ownership.
 

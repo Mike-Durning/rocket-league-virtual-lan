@@ -10,6 +10,8 @@ Builds/tests never install. Preserve user map data and recovery conflicts. Only 
 | File/Path | Responsibility | Key Pattern |
 |---|---|---|
 | `main.rs` | Parse entry arguments and compose domain services | Typed boundary / explicit ownership |
+| `native.rs` | Start the UI and own explicit elevation for installation, repair and removal | Run effects off the UI thread |
+| `installed_update.rs` | Resolve default MSI inputs for protected setup and invoke the protected launcher for manual updates | Report launcher status without elevation |
 
 ## 4. Data Flow (Inbound/Outbound)
 - Input: User-selected payload/driver path and original user SID/data directory.

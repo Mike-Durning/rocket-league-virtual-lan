@@ -22,15 +22,22 @@ pub(crate) fn build(root: &Path, args: &[String]) -> Result<()> {
     };
     let fixture = flag("--fixture");
     let dev = flag("--development") || fixture;
+    let qualification = flag("--qualification");
+    ensure!(!dev || !qualification, "Select one MSI mode");
     let version = env!("CARGO_PKG_VERSION");
     let source = if let Some(path) = argument("--payload") {
         PathBuf::from(path)
     } else if dev {
         crate::build_paths::target(root)?.join("release")
     } else {
-        let payload = crate::build_paths::distribution(root).join("payload");
+        let payload = if qualification {
+            crate::build_paths::qualification(root)
+        } else {
+            crate::build_paths::distribution(root)
+        }
+        .join("payload");
         let previous_location = root.join("dist").join(format!("release-{version}"));
-        if !payload.exists() && previous_location.is_dir() {
+        if !qualification && !payload.exists() && previous_location.is_dir() {
             previous_location
         } else {
             payload
@@ -67,7 +74,7 @@ pub(crate) fn build(root: &Path, args: &[String]) -> Result<()> {
         for name in ["release.json", "dependencies.json"] {
             files.insert(name.into(), source.join(name));
         }
-        for name in ["driver", "driver-source", "notices"] {
+        for name in ["driver", "driver-source", "dependency-licenses"] {
             tree(&source, &source.join(name), &mut files)?;
         }
     }
@@ -75,12 +82,13 @@ pub(crate) fn build(root: &Path, args: &[String]) -> Result<()> {
         files.values().all(|p| p.is_file()),
         "A client or notice file is missing from the MSI inputs"
     );
-    let output = if dev {
-        crate::build_paths::qualification(root)
+    let output = if let Some(path) = argument("--output-dir") {
+        std::path::absolute(path)?
+    } else if dev || qualification {
+        crate::build_paths::qualification(root).join("msi")
     } else {
-        crate::build_paths::distribution(root)
-    }
-    .join("msi");
+        crate::build_paths::distribution(root).join("msi")
+    };
     fs::create_dir_all(&output)?;
     let stage = tempfile::tempdir_in(&output)?;
     let components = stage.path().join("payload.wxs");
@@ -102,6 +110,8 @@ pub(crate) fn build(root: &Path, args: &[String]) -> Result<()> {
         "fixture"
     } else if dev {
         "development"
+    } else if qualification {
+        "qualification"
     } else {
         "release"
     };

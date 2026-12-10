@@ -17,12 +17,12 @@ pub fn install(
         let root = rl_platform::installed_root();
         ensure!(source.is_dir(), "Installation payload folder is missing");
         let signed = if let Some(publisher) = configured_publisher()? {
-            let envelope: SignedRelease =
-                serde_json::from_reader(std::fs::File::open(source.join("release.json"))?)?;
+            let envelope = crate::manual::read_envelope(source)?;
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)?
                 .as_secs();
-            Some(verify_release(&envelope, &publisher.public_key, now, 0)?)
+            let manifest = verify_release(&envelope, &publisher.public_key, now, 0)?;
+            Some((envelope, manifest))
         } else {
             ensure!(
                 cfg!(debug_assertions),
@@ -30,7 +30,7 @@ pub fn install(
             );
             None
         };
-        if let Some(manifest) = &signed {
+        if let Some((_, manifest)) = &signed {
             ensure!(
                 manifest.version == env!("CARGO_PKG_VERSION"),
                 "Installer version differs from signed payload"
@@ -44,8 +44,46 @@ pub fn install(
         std::fs::create_dir_all(root.join("versions"))?;
         rl_platform::protect_directory(&root)?;
         let version = env!("CARGO_PKG_VERSION");
+        let active_path = root.join("active.json");
+        let original = if active_path.try_exists()? {
+            let state = crate::launcher::activation(&root)?;
+            ensure!(
+                !state.pending_health && state.active == version,
+                "Repair requires the active version. Use Apply installed update for a newer MSI."
+            );
+            if state.highest_sequence > 0 {
+                let Some((envelope, manifest)) = &signed else {
+                    anyhow::bail!("Repair requires a signed payload");
+                };
+                let active = root.join("versions").join(version);
+                if active.join("release.json").try_exists()? {
+                    let expected = crate::manual::read_envelope(&active)?;
+                    ensure!(
+                        expected.payload == envelope.payload
+                            && expected.signature == envelope.signature,
+                        "Repair requires the original signed payload for the active version"
+                    );
+                } else {
+                    ensure!(
+                        manifest.sequence == state.highest_sequence,
+                        "Repair sequence mismatch"
+                    );
+                }
+            }
+            Some(state)
+        } else {
+            None
+        };
         let payload = crate::installation_payload::prepare(source, &root, signed.as_ref())?;
         let _restart = crate::repair_service::Restart::stop(&root)?;
+        let current = active_path
+            .try_exists()?
+            .then(|| crate::launcher::activation(&root))
+            .transpose()?;
+        ensure!(
+            current == original,
+            "The active release changed. Reopen Network Setup."
+        );
         let target = payload.activate()?;
         for name in ["rl-launcher.exe", "rl-broker.exe", "rl-setup.exe"] {
             let destination = root.join(name);
@@ -75,16 +113,15 @@ pub fn install(
             adapter_guid: adapter,
         };
         rl_maps::atomic_json(&machine.join("broker.json"), &config)?;
-        if !root.join("active.json").exists() {
-            rl_maps::atomic_json(
-                &root.join("active.json"),
-                &ActivationState {
-                    active: version.into(),
-                    previous: None,
-                    highest_sequence: signed.as_ref().map(|m| m.sequence).unwrap_or(0),
-                    pending_health: false,
-                },
-            )?;
+        let mut activation = current.clone().unwrap_or_else(|| ActivationState {
+            active: version.into(),
+            ..Default::default()
+        });
+        if let Some((_, manifest)) = &signed {
+            activation.highest_sequence = activation.highest_sequence.max(manifest.sequence);
+        }
+        if current.as_ref() != Some(&activation) {
+            rl_maps::atomic_json(&active_path, &activation)?;
         }
         rl_platform::install_service(&root.join("rl-broker.exe"))?;
         // Windows Installer owns current-user shortcuts, URI and product registration.

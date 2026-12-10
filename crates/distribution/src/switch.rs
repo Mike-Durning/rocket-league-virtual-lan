@@ -5,8 +5,23 @@ use rl_protocol::{AppCommand, ErrorCode};
 use std::{fs::File, path::Path, time::Duration};
 
 pub(crate) fn profile(root: &Path, version: &str) -> Result<EngineProfile> {
+    let data = rl_platform::data_root()?;
+    #[cfg(windows)]
+    let data = {
+        let path = rl_platform::machine_root().join("broker.json");
+        if root == rl_platform::installed_root() && path.try_exists()? {
+            let config: rl_platform::BrokerConfig = serde_json::from_reader(File::open(path)?)?;
+            anyhow::ensure!(
+                config.owner_sid == rl_platform::current_sid()?,
+                "Network Setup belongs to a different Windows user"
+            );
+            config.user_data_root.into()
+        } else {
+            data
+        }
+    };
     Ok(EngineProfile {
-        root: rl_platform::data_root()?,
+        root: data,
         binary: root.join("versions").join(version).join("rl-engine.exe"),
     })
 }

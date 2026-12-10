@@ -40,6 +40,7 @@ pub fn run_native() -> Result<()> {
         let _ = activate.send_event(match signal {
             DesktopSignal::Open { invite } => Event::Open(invite),
             DesktopSignal::Exit => Event::Quit,
+            DesktopSignal::QuitIfIdle => Event::QuitIfIdle,
             DesktopSignal::BrowserStart => Event::BrowserStart,
             DesktopSignal::EnsureRunning => return,
         });

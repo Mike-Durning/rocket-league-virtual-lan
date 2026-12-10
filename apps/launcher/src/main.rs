@@ -4,6 +4,9 @@ use clap::Parser;
 struct Args {
     #[arg(long)]
     managed: bool,
+    #[cfg(windows)]
+    #[arg(long, conflicts_with_all = ["managed", "root", "invite", "uri"])]
+    apply_installed_update: bool,
     #[arg(long)]
     root: Option<std::path::PathBuf>,
     #[arg(long)]
@@ -31,6 +34,21 @@ async fn run(args: Args) -> anyhow::Result<()> {
         .with_writer(std::io::stderr)
         .init();
     let root = args.root.unwrap_or_else(rl_platform::installed_root);
+    #[cfg(windows)]
+    if args.apply_installed_update {
+        use std::io::Write;
+        match rl_distribution::apply_installed_update(&root).await {
+            Ok(version) => writeln!(
+                std::io::stdout().lock(),
+                "Version {version} passed startup checks."
+            )?,
+            Err(error) => {
+                writeln!(std::io::stderr().lock(), "{error:#}")?;
+                std::process::exit(1);
+            }
+        }
+        return Ok(());
+    }
     let invite = args.invite.or(args.uri);
     if args.managed {
         if rl_distribution::managed(&root, invite.as_deref()).await? {

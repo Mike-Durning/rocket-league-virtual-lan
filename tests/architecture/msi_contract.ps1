@@ -1,6 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$Msi,
-    [switch]$RegisterFixture
+    [switch]$RegisterFixture,
+    [switch]$ProductionIdentity,
+    [string]$ExpectedVersion
 )
 $ErrorActionPreference = 'Stop'
 $package = (Resolve-Path -LiteralPath $Msi).Path
@@ -21,17 +23,35 @@ while ($row = $view.Fetch()) { $properties[$row.StringData(1)] = $row.StringData
 $null = $view.Close()
 $architecture = $db.SummaryInformation(0).Property(7)
 if ($architecture -notlike 'x64;*') { throw "Unexpected MSI architecture $architecture" }
+if ($ExpectedVersion -and $properties['ProductVersion'] -ne $ExpectedVersion) { throw 'Unexpected MSI version' }
 if ($properties['ALLUSERS'] -eq '1' -or ($properties['ALLUSERS'] -eq '2' -and $properties['MSIINSTALLPERUSER'] -ne '1')) { throw 'Expected a current-user package' }
+$family = $properties['UpgradeCode']
+if ($ProductionIdentity -and ($family -ne '{02B7BEB7-E6E5-4C9F-90DF-731005243B1B}' -or
+    $properties['ProductName'] -ne 'RL LAN Companion')) { throw 'Unexpected production MSI identity' }
+if (!$family -or !(Read-Column 'SELECT `UpgradeCode` FROM `Upgrade`' | Where-Object { $_ -eq $family })) {
+    throw 'The package is missing its upgrade family rule'
+}
 $files = @(Read-Column 'SELECT `FileName` FROM `File`' | ForEach-Object { ($_ -split '\|')[-1] })
 foreach ($exe in 'rl-desktop.exe','rl-engine.exe','rl-launcher.exe','rl-cli.exe','rl-broker.exe','rl-setup.exe') {
     if ($files -notcontains $exe) { throw "Missing $exe" }
 }
 $tables = @(Read-Column 'SELECT `Name` FROM `_Tables`')
-if ($tables -contains 'ServiceInstall' -or $tables -contains 'ServiceControl' -or $tables -contains 'CustomAction' -and
-    @(Read-Column 'SELECT `Action` FROM `CustomAction`' | Where-Object { $_ -notin 'SetARPINSTALLLOCATION', 'WixSetARPINSTALLLOCATION', 'ARPINSTALLLOCATION' }).Count) {
-    throw 'Unexpected service or custom action in current-user installer'
+if ($tables | Where-Object { $_ -in 'ServiceInstall','ServiceControl','MsiDriverPackages' }) {
+    throw 'Unexpected service or driver installation in current-user installer'
 }
-Write-Output "PASS Windows x64 current-user MSI metadata and client components"
+if ($tables -contains 'CustomAction') {
+    $actions = $db.OpenView('SELECT `Action`, `Type`, `Source`, `Target` FROM `CustomAction`')
+    try {
+        $null = $actions.Execute()
+        while ($row = $actions.Fetch()) {
+            if ($row.StringData(1) -ne 'SetARPINSTALLLOCATION' -or $row.IntegerData(2) -ne 51 -or
+                $row.StringData(3) -ne 'ARPINSTALLLOCATION' -or $row.StringData(4) -ne '[INSTALLFOLDER]') {
+                throw 'Unexpected program or custom action in current-user installer'
+            }
+        }
+    } finally { $null = $actions.Close() }
+}
+Write-Output 'PASS Windows x64 current-user MSI version, upgrade family, client components and passive action tables'
 if (-not $RegisterFixture) { return }
 $family = '{71513EBD-365A-4E97-9DB3-A5F08C19DAA7}'
 if ($properties['UpgradeCode'] -ne $family -or $properties['ProductName'] -ne 'RL LAN Companion Qualification') {
@@ -77,6 +97,13 @@ try {
         throw 'Start menu shortcut points to a different launcher'
     }
     Write-Output 'PASS current-user registration, executable discovery, invite handler and Start menu shortcut'
+    $expectedHash = (Get-FileHash -LiteralPath $path).Hash
+    Remove-Item -LiteralPath $path
+    $repairLog = Join-Path $testFolder 'repair.log'
+    $repair = Start-Process $msiexec -ArgumentList @('/fa',$product,'/qn','/norestart','/l*v',('"' + $repairLog + '"')) -WindowStyle Hidden -Wait -PassThru
+    if ($repair.ExitCode -ne 0 -or !(Test-Path -LiteralPath $path) -or
+        (Get-FileHash -LiteralPath $path).Hash -ne $expectedHash) { throw "Fixture repair failed. See $repairLog" }
+    Write-Output 'PASS repair restored the exact client executable'
 } catch {
     Write-Output ("Qualification check failed: " + $_.Exception.Message)
     throw

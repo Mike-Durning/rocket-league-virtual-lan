@@ -41,4 +41,4 @@ pub use uninstall::{delete_after_reboot, remove_companion_adapter};
 mod shortcut;
 
 mod user_installation;
-pub use user_installation::{installed_client, protected_client_directory};
+pub use user_installation::{installed_client, protected_client_directory, registered_client};

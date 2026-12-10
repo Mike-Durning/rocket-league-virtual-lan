@@ -57,7 +57,7 @@ Communities own their directories, profiles, friends, moderation and curated cat
 ## Updates and distribution
 The stable launcher starts a versioned launcher, which opens the desktop immediately and checks for signed updates in the background. Updates download changed components, wait for a closed game and idle session, switch version directories, and qualify startup health. Failed startup can roll back while retaining the highest observed release sequence.
 
-Development builds have no publisher key/feed and cannot auto-update. Before production builds set `RLLAN_PUBLISHER_KEY` (hex Ed25519 public key) and `RLLAN_UPDATE_URL` (HTTPS signed-envelope URL). Keep signing private keys outside the repository. Community servers are never update trust roots. Optimized unsigned installers refuse installation; debug setup is for explicit development use.
+Private releases deliver updates as new MSIs. After installing a newer MSI, open **Settings → Network Setup → Apply installed update** to update existing protected game integration. Publisher builds embed the Ed25519 public key. Builds configured with an HTTPS feed also support online delivery. [Signing and release procedure](docs/BUILDING.md#publisher-build-and-offline-packaging)
 
 ```powershell
 cargo build --workspace --release

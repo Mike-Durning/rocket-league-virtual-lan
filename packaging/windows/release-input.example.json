@@ -1,1 +1,6 @@
-{"base_url":"https://updates.example.org/rl-lan/0.1.0/","sequence":1,"expires_at":1893456000,"driver_bundle":"D:/release-inputs/tap-signed","driver_source":"D:/release-inputs/tap-corresponding-source"}
+{
+  "sequence": 1,
+  "expires_at": 1893456000,
+  "driver_bundle": "tap-windows6-9.27.0/driver",
+  "driver_source": "tap-windows6-9.27.0/driver-source"
+}

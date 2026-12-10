@@ -19,7 +19,8 @@ No hashing, disk/network transfer or decoding on the UI thread. Separate network
 | `room_members.rs` | Show member readiness and host moderation controls | Target IDs use room and member identity across roster changes |
 | `engine_options.rs` | Edit engine lifecycle and notification preferences | Typed, revision-guarded settings |
 | `rooms.rs` | Public directory room validation/listing/membership selection | Typed boundary / explicit ownership |
-| `settings.rs` | Present install correction, setup/repair, update and diagnostic controls | Typed boundary / explicit ownership |
+| `settings.rs` | Present install correction, setup/repair and diagnostic controls | Typed boundary / explicit ownership |
+| `settings_updates.rs` | Explain manual MSI and online update choices based on publisher configuration | The protected launcher and broker own activation |
 
 ## 4. Data Flow (Inbound/Outbound)
 Settings and review pages use the shared disclosure control so assistive input can expand and collapse each section.

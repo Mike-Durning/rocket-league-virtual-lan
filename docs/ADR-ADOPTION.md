@@ -30,7 +30,11 @@ The companion tracks all 23 accepted decisions as of December 10, 2026. The Wind
 
 The shared Rust operation catalog supplies the browser and native **Settings & repair → Engine operations and jobs** picker, CLI `list` and `describe`, and MCP `tools/list`. The picker accepts the same operation arguments. The engine checks caller permissions when executing a request. [Operation catalog](../crates/protocol/src/control.rs) · [Frontend entry point](../apps/desktop/src/pages/activity.rs)
 
-Keep architectural acceptance distinct from gameplay qualification. Independent-network Rocket League, signed public distribution and real-machine performance have their own [qualification record](QUALIFICATION.md).
+## Private signed releases
+
+The Companion applies the Project Launcher signing and publication order to its per-user MSI. The embedded publisher key authorizes local and online payloads. Private GitHub releases use manual MSI delivery and a separate Network Setup action for protected updates. [Packaging and publication](BUILDING.md#publisher-build-and-offline-packaging)
+
+Independent-network Rocket League, signed distribution and reference-machine performance have their own [qualification record](QUALIFICATION.md).
 
 ## Executed checks
 

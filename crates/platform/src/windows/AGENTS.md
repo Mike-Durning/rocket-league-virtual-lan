@@ -29,7 +29,7 @@ Confine unsafe code to documented Windows FFI. Authenticate both IPC ends. Never
 | `service.rs` | Install/stop SCM service and supervise versioned broker workers | Typed boundary / explicit ownership |
 | `shortcut.rs` | Intent-scoped shortcut behavior; see its local contracts | Typed boundary / explicit ownership |
 | `signature.rs` | Verify Authenticode through Windows trust APIs | Typed boundary / explicit ownership |
-| `single_instance.rs` | Forward bounded per-profile desktop signals and check that the shell is present | Verify the receiving executable for activation, presence and Exit |
+| `single_instance.rs` | Forward bounded per-profile desktop signals and check that the shell is present | Verify the receiving executable and wait for idle shutdown when switching a protected version |
 | `tap.rs` | Own overlapped IOCP I/O, bounded frame queues and safe cancellation drainage | Typed boundary / explicit ownership |
 | `uninstall.rs` | Remove only the configured adapter and schedule owned in-use file deletion | Typed boundary / explicit ownership |
 | `update_install/` | Update install subdomain; inherits these constraints and refines components locally | Typed boundary / explicit ownership |

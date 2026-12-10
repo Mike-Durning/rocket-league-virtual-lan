@@ -102,18 +102,41 @@ To verify the layout, build the release workspace and run `python tests/architec
 
 ## Per-user MSI
 
-Use WiX v5 and its .NET runtime. Set `RLLAN_WIX` to select the executable. `xtask msi --development --payload .local/target/debug` assembles a development MSI. `--fixture` selects an isolated product family, protocol and shortcut for the registration test. Register it explicitly with `tests/architecture/msi_contract.ps1 -Msi PATH -RegisterFixture`. The client MSI installs under LocalAppData and includes the CLI, launcher, desktop, engine, setup and broker binaries. The separate network setup owns the privileged service and driver installation.
+Use WiX v5 and its .NET runtime. Set `RLLAN_WIX` to select the executable. `xtask msi --development --payload .local/target/debug` assembles a development MSI. `--fixture` selects an isolated product family, protocol and shortcut for the registration test. Run the fixture's install, repair and removal explicitly with `tests/architecture/msi_contract.ps1 -Msi PATH -ExpectedVersion VERSION -RegisterFixture`. The client MSI installs under LocalAppData, registers the invitation handler and Start menu shortcut, and includes the six Windows client executables. Network Setup owns privileged service and TAP installation.
 
 To check the packaged headless client, build a fixture MSI from `.local/target/release`. Run `python tests/architecture/msi_payload_contract.py --msi PATH --bin .local/target/release --report .local/runs/msi-payload.json`. The check extracts the embedded files in a temporary folder, verifies all six executable hashes and runs the CLI and both MCP modes against their packaged engine. The report includes the engine image path read from Windows.
 
 ## Publisher build and offline packaging
-Set RLLAN_PUBLISHER_KEY to the hex Ed25519 public key and RLLAN_UPDATE_URL to the HTTPS signed-envelope feed before rebuilding. These are compiled trust inputs, separate from community configuration. Code-sign all six client executables with the publisher's Authenticode certificate. Retain the signed binaries exactly; Authenticode signing changes their hashes.
 
-Copy `packaging/windows/release-input.example.json` to `release-input.json` at the root. Supply a trailing-slash HTTPS component base URL, a monotonically increasing sequence, a future Unix expiry, the exact signed driver INF/CAT/SYS directory and its corresponding source directory. Copy `packaging/windows/qualification.example.json` to `qualification.json` at the root only after executing the acceptance scenarios. Each evidence value must point to an existing recorded evidence file.
+Use an isolated clean checkout of the intended release commit and its locked workspace version. The PowerShell 7 entry point follows the Project Launcher package order. It builds the six binaries, signs staged copies, calls `xtask release` to sign their payload manifest, builds the WiX MSI, and signs and timestamps the MSI. It compares every extracted file with the payload, checks Windows trust and catalog membership, and hashes the final signed MSI. It writes `build-record.json`, the MSI, `SHA256SUMS.txt` and private symbols to `.local/packages/distribution/VERSION/verified`. A failed run leaves earlier verified outputs available. [Windows SDK SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool)
 
-Set RLLAN_SIGNING_KEY_FILE to a protected file containing the private 32-byte Ed25519 seed as hex. Never put it in the repository or diagnostic exports. Run `cargo run -p xtask --release --locked -- release`. It verifies the key against the compiled trust root, Authenticode signatures, required evidence paths and component hashes, then writes .local/packages/distribution/VERSION/payload/release.json and matching payloads. It does not publish or upload anything. Protect the offline signing environment; the command cannot attest that manually supplied game/performance evidence is truthful.
+Prepare `ReleaseInputs` from [the example](../packaging/windows/release-input.example.json). Set a higher release sequence, a future Unix expiry, the signed x64 TAP `OemVista.inf`, CAT and SYS directory, and the exact corresponding upstream source and license directory. Relative paths resolve from the input file. Supply a completed [qualification record](../packaging/windows/qualification.example.json) with a path to each measured result, relative to that record or absolute. Set `RLLAN_PUBLISHER_KEY` to the lowercase Ed25519 public key in hex and `RLLAN_SIGNING_KEY_FILE` to the protected file containing the corresponding 32-byte hex seed. Keep the key in the publisher's signing environment.
 
-Host release.json at the configured publisher feed and the exact signed components at their manifest URLs only after separate release approval. Use immutable URLs and retain previous healthy releases. Test invalid signatures, expired/replayed sequences, interrupted downloads, insufficient disk, a broker failure and a desktop startup failure. A failed activation retains the highest observed sequence and falls back through the stable launcher/service supervisor.
+```powershell
+$package = @{
+    ReleaseInputs = 'D:/release-inputs/release-input.json'
+    QualificationEvidence = 'D:/release-inputs/qualification.json'
+    SigningCertificateThumbprint = $publisherThumbprint
+    TimestampUrl = $publisherTimestampUrl
+    SignTool = $windowsSdkSignTool
+    Wix = $wix
+}
+& ./packaging/windows/package.ps1 @package
+```
+
+With key-only trust, the MSI embeds an Ed25519-signed `release.json` with component sizes and hashes and no component URLs. For an online distribution, pass `-UpdateUrl` with the HTTPS envelope URL and add `base_url` as a trailing-slash HTTPS component directory in the input file. Keep component URLs immutable. The online updater checks the complete URL set before staging any files.
+
+### Two-version qualification
+
+Run `package.ps1 -Qualification` from two clean commits with distinct locked workspace versions and increasing sequences. Use the same dedicated qualification Ed25519 public key and protected seed file in `RLLAN_QUALIFICATION_PUBLISHER_KEY` and `RLLAN_QUALIFICATION_SIGNING_KEY_FILE` for both versions. Use a dedicated self-signed test certificate trusted by the disposable Windows machines. Qualification packages keep the production upgrade identity and protected paths so they exercise the same Windows Installer and Network Setup flow. Run them on disposable machines with no production installation. Output goes to `.local/packages/qualification/VERSION/verified`, with a `-qualification.msi` filename. This mode produces test inputs for the acceptance procedure. [Installer and upgrade qualification](QUALIFICATION.md#windows-installer-and-manual-update)
+
+### Private GitHub publication
+
+Use `publish-signed-release` for the verified production package. Its source and destination are `main` in private `Mike-Durning/rocket-league-virtual-lan`. The first release is expected to be `v0.1.0`. Recheck authenticated branch, tags and drafts before preparing a release commit. Preserve local changes in the original checkout. Check that the production build record matches the candidate commit and version and that clean-machine trust and the qualification matrix passed.
+
+1. Fast-forward the verified commit to `main` and push `v<VERSION>` at that commit. Confirm both remote refs.
+2. Stage a private draft with exactly `RL-LAN-Companion-<VERSION>-x64-release.msi` and `SHA256SUMS.txt`. Compare the uploaded SHA-256 digests of both assets against the local build record. If GitHub has no digest, use fresh authenticated downloads. Compare any existing draft's exact tag and asset bytes before resuming it.
+3. Publish the verified draft as stable and latest. Read the authenticated release back and download both assets into a new directory. Recompute the MSI hash and match the published checksum line, then verify its Authenticode signature and timestamp with SignTool. Keep the build record and symbols locally. Users install the MSI manually and apply it to existing protected integration through Network Setup.
 
 ## Reproduction and dependency updates
 Record the source commit, Rust/MSVC/CMake versions, environment, dependency inventory and binary checksums. Rebuild in a clean path/machine with the same toolchain and lockfile; compare unsigned build artifacts before code signing. Bit-for-bit reproducibility has not yet been established. Signing timestamps and debug paths require separate treatment.

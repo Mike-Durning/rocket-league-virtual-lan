@@ -10,10 +10,15 @@ pub fn apply(
         .ok_or_else(|| anyhow::anyhow!("This development build has no publisher trust key"))?;
     let root = Path::new(&config.install_root);
     let mut state = read_state(root)?;
+    ensure!(
+        !state.pending_health,
+        "Wait for the active release to finish startup checks"
+    );
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_secs();
     let m = verify_release(envelope, &publisher.public_key, now, state.highest_sequence)?;
+    m.require_upgrade_from(&state.active)?;
     let stage = Path::new(stage).canonicalize()?;
     let allowed = Path::new(&config.user_data_root)
         .join("updates")
@@ -38,9 +43,11 @@ pub fn apply(
             "Component size mismatch"
         );
         rl_maps::bounded_copy(&source, &temp.join(&file.name), file.size)?;
+        let copied = temp.join(&file.name);
         ensure!(
-            rl_maps::hash_file(&temp.join(&file.name))? == file.sha256,
-            "Component hash mismatch"
+            std::fs::metadata(&copied)?.len() == file.size
+                && rl_maps::hash_file(&copied)? == file.sha256,
+            "Component size or hash mismatch"
         );
     }
     rl_maps::atomic_json(&temp.join("release.json"), envelope)?;
@@ -50,7 +57,14 @@ pub fn apply(
     state.active = m.version.clone();
     state.highest_sequence = m.sequence;
     state.pending_health = true;
-    rl_maps::atomic_json(&root.join("active.json"), &state)?;
+    if let Err(error) = rl_maps::atomic_json(&root.join("active.json"), &state) {
+        // The state rename failed. Remove only the newly staged version so the
+        // unchanged activation can retry the same verified package.
+        if let Err(cleanup) = std::fs::remove_dir_all(&destination) {
+            return Err(error.context(format!("Could not discard inactive version: {cleanup}")));
+        }
+        return Err(error);
+    }
     Ok(m.version)
 }
 pub fn read_state(root: &Path) -> Result<ActivationState> {

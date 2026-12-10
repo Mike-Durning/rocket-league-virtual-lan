@@ -31,7 +31,7 @@ fn main() -> anyhow::Result<()> {
         "check" => checks::check(root),
         "inventory" => package::inventory(root),
         "candidate" => package::candidate(root),
-        "release" => release::package(root),
+        "release" => release::package(root, &args[1..]),
         "dev" => dev::run(root, &args[1..]),
         "msi" => msi::build(root, &args[1..]),
         "web" => {

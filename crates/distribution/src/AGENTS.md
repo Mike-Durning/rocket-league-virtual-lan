@@ -14,6 +14,7 @@ Community servers cannot authorize binaries. Never update during a room/game tra
 | `launcher.rs` | Resolve protected activation and bootstrap the recoverable versioned launcher | Typed boundary / explicit ownership |
 | `lib.rs` | Re-export the domain public API; keep implementation modules private | Typed boundary / explicit ownership |
 | `managed.rs` | Supervise desktop health and defer/pause background updates for gameplay | Typed boundary / explicit ownership |
+| `manual.rs` | Stage the current user's registered MSI beside the update cache, then apply it through the broker | Reuse the profile lock and managed startup recovery |
 | `repair_service.rs` | Intent-scoped repair service behavior; see its local contracts | Typed boundary / explicit ownership |
 | `staging.rs` | Fetch bounded signed metadata and cache/reuse verified changed components | Typed boundary / explicit ownership |
 | `switch.rs` | Reserve the profile writer during version activation or health rollback | Busy engines retain ownership. A delayed old health report cannot roll back a newer version. |

@@ -72,16 +72,25 @@ fn supervise(stop: Arc<AtomicBool>) -> Result<()> {
             .join("versions")
             .join(&state.active)
             .join("rl-broker.exe");
-        let mut child = Command::new(executable)
+        let launch = Command::new(executable)
             .arg("--worker")
             .stdin(Stdio::piped())
-            .spawn()?;
+            .spawn();
+        let mut child = match launch {
+            Ok(child) => child,
+            Err(error) if state.pending_health => {
+                tracing::warn!(%error, version = %state.active, "Candidate broker did not start");
+                rollback_candidate(&root, &state.active)?;
+                continue;
+            }
+            Err(error) => return Err(error.into()),
+        };
         loop {
             std::thread::sleep(std::time::Duration::from_millis(500));
             if let Some(status) = child.try_wait()? {
                 failures += 1;
                 if state.pending_health {
-                    let _ = super::update_install::rollback(&root);
+                    rollback_candidate(&root, &state.active)?;
                 }
                 if failures >= 3 {
                     anyhow::bail!("Repeated broker failures: {status}");
@@ -109,6 +118,13 @@ fn supervise(stop: Arc<AtomicBool>) -> Result<()> {
                 break;
             }
         }
+    }
+    Ok(())
+}
+fn rollback_candidate(root: &Path, expected: &str) -> Result<()> {
+    let current = super::update_install::read_state(root)?;
+    if current.active == expected && current.pending_health {
+        super::update_install::rollback(root)?;
     }
     Ok(())
 }

@@ -10,6 +10,7 @@ Never install drivers, change game files or publish. Do not treat evidence file 
 | File/Path | Responsibility | Key Pattern |
 |---|---|---|
 | `driver_package.rs` | Intent-scoped driver package behavior; see its local contracts | Typed boundary / explicit ownership |
+| `options.rs` | Resolve packaging inputs and distinct qualification and production outputs | Evidence gates apply to production |
 
 ## 4. Data Flow (Inbound/Outbound)
 - Input: Explicit developer command and recorded release inputs.

@@ -1,4 +1,4 @@
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use rl_protocol::*;
 use std::path::{Path, PathBuf};
 use tokio::io::AsyncWriteExt;
@@ -8,7 +8,12 @@ pub async fn fetch_release(
     highest: u64,
 ) -> Result<(SignedRelease, ReleaseManifest)> {
     let response = client
-        .get(&publisher.feed_url)
+        .get(
+            publisher
+                .feed_url
+                .as_deref()
+                .context("No publisher feed configured")?,
+        )
         .send()
         .await?
         .error_for_status()?;
@@ -30,6 +35,7 @@ pub async fn fetch_release(
         .duration_since(std::time::UNIX_EPOCH)?
         .as_secs();
     let manifest = verify_release(&envelope, &publisher.public_key, now, highest)?;
+    manifest.require_online_components()?;
     Ok((envelope, manifest))
 }
 pub async fn stage_release(
@@ -38,6 +44,7 @@ pub async fn stage_release(
     cache: &Path,
     installed: &Path,
 ) -> Result<PathBuf> {
+    manifest.require_online_components()?;
     let stage = cache.join(&manifest.version);
     tokio::fs::create_dir_all(&stage).await?;
     for file in &manifest.files {
@@ -51,7 +58,8 @@ pub async fn stage_release(
             continue;
         }
         let part = stage.join(format!("{}.part", file.name));
-        let mut response = client.get(&file.url).send().await?.error_for_status()?;
+        let url = file.url.as_deref().context("Missing component URL")?;
+        let mut response = client.get(url).send().await?.error_for_status()?;
         let mut output = tokio::fs::File::create(&part).await?;
         let mut total = 0u64;
         while let Some(chunk) = response.chunk().await? {

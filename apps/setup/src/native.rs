@@ -78,13 +78,9 @@ struct Setup {
 }
 impl Setup {
     fn new(args: Args) -> Self {
-        let source = args.payload.unwrap_or_else(|| {
-            std::env::current_exe()
-                .unwrap_or_default()
-                .parent()
-                .unwrap_or(std::path::Path::new("."))
-                .to_path_buf()
-        });
+        let source = args
+            .payload
+            .unwrap_or_else(super::installed_update::default_payload);
         let driver = args
             .driver
             .unwrap_or_else(|| source.join("driver/OemVista.inf"));
@@ -98,16 +94,27 @@ impl Setup {
             receiver: None,
         }
     }
-    fn begin(&mut self, uninstall: bool, ctx: egui::Context) {
+    fn begin(&mut self, action: rl_desktop::SetupAction, ctx: egui::Context) {
         let profile = self.profile.clone();
         let payload = self.screen.payload.clone();
         let driver = self.screen.driver.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         self.receiver = Some(rx);
         self.screen.busy = true;
-        self.screen.status = "Waiting for Windows administrator confirmation…".into();
+        let update = matches!(action, rl_desktop::SetupAction::ApplyUpdate);
+        self.screen.status = if update {
+            "Checking the installed MSI and protected startup…"
+        } else {
+            "Waiting for Windows administrator confirmation…"
+        }
+        .into();
         std::thread::spawn(move || {
             let result = (|| -> anyhow::Result<()> {
+                if update {
+                    tx.send(super::installed_update::run()?)?;
+                    ctx.request_repaint();
+                    return Ok(());
+                }
                 let data = rl_platform::EngineProfile::resolve(profile.as_deref())?.root;
                 std::fs::create_dir_all(&data)?;
                 let result_path = data.join("setup-result.txt");
@@ -118,7 +125,11 @@ impl Setup {
                     let exe = std::env::current_exe()?;
                     let args = format!(
                         "--elevated {} --payload {} --driver {} --owner-sid {} --user-data {}",
-                        if uninstall { "--uninstall" } else { "" },
+                        if matches!(action, rl_desktop::SetupAction::Uninstall) {
+                            "--uninstall"
+                        } else {
+                            ""
+                        },
                         quote(&payload),
                         quote(&driver),
                         quote(&sid),
@@ -154,10 +165,7 @@ impl eframe::App for Setup {
             self.screen.busy = false;
         }
         if let Some(action) = self.screen.show(ui) {
-            self.begin(
-                matches!(action, rl_desktop::SetupAction::Uninstall),
-                ui.ctx().clone(),
-            );
+            self.begin(action, ui.ctx().clone());
         }
     }
 }
@@ -182,5 +190,5 @@ fn quote(s: &str) -> String {
     out
 }
 fn rl_protocol_available() -> bool {
-    option_env!("RLLAN_PUBLISHER_KEY").is_some() && option_env!("RLLAN_UPDATE_URL").is_some()
+    option_env!("RLLAN_PUBLISHER_KEY").is_some()
 }

@@ -8,15 +8,23 @@ use windows::{
 /// Match this executable's directory to current-user Windows Installer registration.
 /// The inexpensive hint avoids an MSI inventory walk for checkout and protected workers.
 pub fn installed_client(directory: &Path) -> Result<Option<PathBuf>> {
+    let Some(root) = registered_client()? else {
+        return Ok(None);
+    };
+    Ok((root == directory.canonicalize()?).then_some(root))
+}
+
+/// The registry value is only a hint. Use Windows Installer's current-user
+/// unmanaged registration for the production upgrade family as the authority.
+pub fn registered_client() -> Result<Option<PathBuf>> {
     let Some(hint) =
         super::registry::read_user_string(r"Software\RLLanCompanion\Installer", "ClientPath")?
     else {
         return Ok(None);
     };
-    let actual = directory.canonicalize()?;
-    if Path::new(&hint).canonicalize().ok().as_ref() != Some(&actual) {
+    let Ok(actual) = Path::new(&hint).canonicalize() else {
         return Ok(None);
-    }
+    };
     for index in 0..256 {
         let mut product = [0u16; 39];
         // SAFETY: A Windows product code is exactly 38 UTF-16 units plus its terminator.
@@ -54,7 +62,7 @@ pub fn installed_client(directory: &Path) -> Result<Option<PathBuf>> {
         );
         let root = PathBuf::from(String::from_utf16(&path[..size as usize])?);
         if root.canonicalize().ok().as_ref() == Some(&actual) {
-            return Ok(Some(root));
+            return Ok(Some(actual));
         }
     }
     anyhow::bail!("Unexpected number of companion registrations")

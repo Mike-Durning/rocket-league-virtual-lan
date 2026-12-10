@@ -123,7 +123,7 @@ impl Companion {
             .heading(ui, "settings.installation", "Installation");
         ui.label("Release installers bundle all app components and the approved signed TAP package. Source builds require the signed driver INF directory as setup input.");
         #[cfg(windows)]
-        if ui.button("Open setup / repair").clicked() {
+        if ui.button("Open Network Setup").clicked() {
             std::thread::spawn(|| {
                 if let Ok(exe) = std::env::current_exe() {
                     let setup = exe.parent().unwrap().join("rl-setup.exe");
@@ -154,19 +154,7 @@ impl Companion {
             self.send(AppCommand::Restore);
         }
         ui.separator();
-        self.targets.heading(ui, "settings.updates", "Updates");
-        ui.label("Publisher-signed fixes download automatically and apply when your session and game are closed. Failed startup health checks can roll back to the previous version.");
-        match rl_protocol::configured_publisher() {
-            Ok(Some(p)) => {
-                ui.label(format!("Publisher feed: {}", p.feed_url));
-            }
-            _ => {
-                ui.colored_label(
-                    ui.visuals().warn_fg_color,
-                    "Development build: publisher signing key and update feed are not configured.",
-                );
-            }
-        }
+        self.update_settings(ui);
         ui.separator();
         self.targets
             .heading(ui, "settings.match", "Match observation");
