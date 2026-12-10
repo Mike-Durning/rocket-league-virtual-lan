@@ -1,6 +1,6 @@
 # Architecture acceptance
 
-The rendered smoke fixture pairs the compiled Codex browser with a disposable engine and optionally a real Windows window. `codex_smoke_entry.js` observes trusted input only in the test copy. `codex_browser_smoke.py` checks the browser observations against the engine and disk. `codex_cloud_pr.py` dispatches the browser check and validates its commit and run identifier. `browser_artifact_contract.py` inspects the ordinary bundle and launches release binaries with a runtime-only search path. [Rendered UI procedures](../../docs/BUILDING.md#rendered-ui-smoke-checks)
+The rendered smoke fixture runs the compiled web app in the local Codex browser against a disposable headless engine and optionally a real Windows window. `codex_smoke_entry.js` observes trusted input only in the test copy. `codex_browser_smoke.py` checks the browser observations against the engine and disk. `browser_artifact_contract.py` inspects the ordinary bundle and launches release binaries with a runtime-only search path. [Rendered UI procedures](../../docs/BUILDING.md#rendered-ui-smoke-checks)
 
 `layout_contract.py` copies maintained files to a disposable checkout, rebuilds a browser bundle after clearing it and verifies the same saved map job through CLI, MCP and the paired API. It assembles and inspects a fixture MSI and checks work-directory ignore rules.
 
