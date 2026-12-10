@@ -1,5 +1,9 @@
 name: Build and verify
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -15,7 +19,26 @@ jobs:
       - run: cargo run -p xtask --locked -- check
       - run: cargo build --workspace --release --locked
       - run: rustup target add wasm32-unknown-unknown
-      - run: cargo build --locked -p rl-desktop --lib --target wasm32-unknown-unknown
+      - name: Install the matching WebAssembly binding tool
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'wasm-bindgen.tar.gz'
+          $package = 'wasm-bindgen-0.2.129-x86_64-pc-windows-msvc'
+          Invoke-WebRequest "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/$package.tar.gz" -OutFile $archive
+          $expected = '79e348c169d0c10c0b287647f1e753d0985353ca96800bc29be8f4261baf13e6'
+          if ((Get-FileHash -Algorithm SHA256 $archive).Hash -ne $expected) { throw 'wasm-bindgen download hash mismatch' }
+          tar -xf $archive -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "RLLAN_WASM_BINDGEN=$(Join-Path $env:RUNNER_TEMP "$package/wasm-bindgen.exe")" >> $env:GITHUB_ENV
+      - name: Verify the release browser bundle and ordinary client startup
+        shell: pwsh
+        run: |
+          $normal = & ./.local/target/release/xtask.exe web --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $development = & ./.local/target/release/xtask.exe web --release --review-tools
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/architecture/browser_artifact_contract.py --bin .local/target/release --normal $normal --development $development --report "$env:RUNNER_TEMP/normal-startup.json"
+      - run: node --test tests/architecture/browser_transport.test.mjs
       - run: python tests/architecture/profile_contract.py --bin .local/target/release
       - run: python tests/architecture/engine_load.py --bin .local/target/release
       - run: python tests/architecture/lifecycle_contract.py --bin .local/target/release
