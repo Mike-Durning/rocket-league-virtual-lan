@@ -1,0 +1,20 @@
+[package]
+name = "rl-engine-worker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rl-platform={path="../../crates/platform"}
+rl-protocol={path="../../crates/protocol"}
+uuid.workspace=true
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+rl-engine = { path = "../../crates/engine" }
+
+[[bin]]
+name="rl-engine"
+path="src/main.rs"

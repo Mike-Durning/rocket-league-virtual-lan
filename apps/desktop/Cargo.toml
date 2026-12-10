@@ -1,0 +1,38 @@
+[package]
+name = "rl-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+review-tools = []
+
+[dependencies]
+anyhow.workspace = true
+eframe.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rl-protocol = { path = "../../crates/protocol" }
+
+[target.'cfg(windows)'.dependencies]
+eframe = { workspace = true, features = ["clipboard", "links"] }
+rl-platform = { path = "../../crates/platform" }
+uuid.workspace = true
+windows.workspace = true
+winit = "0.30"
+tray-icon.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+image.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["HtmlCanvasElement", "Window", "Performance"] }

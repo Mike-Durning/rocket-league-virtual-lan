@@ -1,0 +1,19 @@
+[package]
+name = "rl-setup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+eframe.workspace = true
+clap.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+rl-distribution = { path = "../../crates/distribution" }
+rl-platform = { path = "../../crates/platform" }
+
+[target.'cfg(windows)'.dependencies]
+rl-desktop = {path="../desktop"}

@@ -1,0 +1,21 @@
+[package]
+name = "rl-test-guest"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rand.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+rl-maps = { path = "../../crates/maps" }
+rl-protocol = { path = "../../crates/protocol" }
+rl-transport = { path = "../../crates/transport" }
+
+[dev-dependencies]
+uuid.workspace = true
+
+[lints]
+workspace = true

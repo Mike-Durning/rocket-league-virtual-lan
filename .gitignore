@@ -1,0 +1,13 @@
+/target/
+/dist/
+*.pdb
+*.log
+*.redb
+/secrets/
+/.local/
+__pycache__/
+
+/qualification.json
+/release-input.json
+*.key
+*.pem

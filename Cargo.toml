@@ -1,0 +1,60 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*", "xtask"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "io-std", "fs", "sync", "time", "process", "signal"] }
+tokio-tungstenite = { version="0.29", default-features=false, features=["connect", "handshake"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+eframe = { version = "=0.37.0", default-features = false, features = ["wgpu", "default_fonts", "accesskit", "persistence"] }
+iroh = { version = "=1.4.1", default-features = false, features = ["tls-aws-lc-rs", "metrics"] }
+iroh-relay = { version = "=1.4.1", default-features = false, features = ["server", "tls-aws-lc-rs"] }
+axum = { version = "0.8", features = ["ws"] }
+axum-server = { version = "0.8", features = ["tls-rustls"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream", "form"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+redb = "4"
+sha2 = "0.10"
+hex = "0.4"
+rand = "0.10"
+base64 = "0.22"
+bytes = "1"
+url = { version = "2", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+zip = { version = "7", default-features = false, features = ["deflate-flate2"] }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+directories = "6"
+clap = { version = "4", features = ["derive", "env"] }
+futures-util = "0.3"
+toml = "1"
+tempfile = "3"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_WinTrust", "Win32_System_Registry", "Win32_System_Pipes", "Win32_System_Threading", "Win32_System_JobObjects", "Win32_System_ApplicationInstallationAndServicing", "Win32_Graphics_Gdi", "Win32_System_IO", "Win32_System_Memory", "Win32_System_Environment", "Win32_System_Services", "Win32_Storage_FileSystem", "Win32_Devices_DeviceAndDriverInstallation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Com", "Win32_System_Diagnostics_ToolHelp", "Win32_System_WindowsProgramming", "Win32_NetworkManagement_WindowsFirewall"] }
+windows-service = "0.8"
+tray-icon = { version = "0.21", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"
+strip = "debuginfo"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"

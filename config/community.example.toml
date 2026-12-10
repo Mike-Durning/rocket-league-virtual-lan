@@ -1,0 +1,19 @@
+name = "My custom-map community"
+bind = "127.0.0.1:40480"
+public_url = "http://127.0.0.1:40480"
+database = ".local/community.redb"
+administrators = []
+catalog = []
+# Public deployment requires your own HTTPS certificate/key and public URL:
+# bind = "0.0.0.0:8443"
+# public_url = "https://community.example.org:8443"
+# tls_cert = "certs/fullchain.pem"
+# tls_key = "certs/privkey.pem"
+# relay_bind = "0.0.0.0:8081"
+# relay_tls_bind = "0.0.0.0:8444"
+
+# Enable QUIC address discovery for NAT traversal; expose UDP 7842 on the relay host.
+# relay_quic_bind = "0.0.0.0:7842"
+# relay_url = "https://community.example.org:8444"
+# discord_client_id = "REGISTER_YOUR_DISCORD_APPLICATION"
+# discord_client_secret = "KEEP_THIS_SERVER_SIDE"

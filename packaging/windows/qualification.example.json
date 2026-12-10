@@ -1,0 +1,38 @@
+{
+  "steam_epic_matches": {
+    "passed": false,
+    "evidence": ""
+  },
+  "eight_players": {
+    "passed": false,
+    "evidence": ""
+  },
+  "forced_relay": {
+    "passed": false,
+    "evidence": ""
+  },
+  "clean_install_repair_uninstall": {
+    "passed": false,
+    "evidence": ""
+  },
+  "update_rollback": {
+    "passed": false,
+    "evidence": ""
+  },
+  "crash_game_file_recovery": {
+    "passed": false,
+    "evidence": ""
+  },
+  "performance_reference": {
+    "passed": false,
+    "evidence": ""
+  },
+  "authenticode_signed": {
+    "passed": false,
+    "evidence": ""
+  },
+  "driver_package_and_source": {
+    "passed": false,
+    "evidence": ""
+  }
+}

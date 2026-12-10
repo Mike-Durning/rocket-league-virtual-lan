@@ -1,0 +1,37 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="$(ProductName)" Manufacturer="RL LAN Companion contributors" Version="$(Version)"
+           UpgradeCode="$(UpgradeCode)" Language="1033" Scope="perUser" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="PreviousClientPath" Root="HKCU" Key="Software\$(InstallName)\Installer"
+                      Name="ClientPath" Type="raw" Bitness="always64" />
+    </Property>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="$(InstallName)" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
+    <Feature Id="Client" Title="LAN companion" Level="1">
+      <ComponentGroupRef Id="ClientPayload" />
+      <ComponentGroupRef Id="ClientIntegration" />
+    </Feature>
+  </Package>
+  <Fragment>
+    <ComponentGroup Id="ClientIntegration" Directory="INSTALLFOLDER">
+      <Component Id="Invitation" Guid="*" Bitness="always64">
+        <RegistryValue Root="HKCU" Key="Software\Classes\$(Scheme)" Type="string" Value="URL:RL LAN Companion" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\$(Scheme)" Name="URL Protocol" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\$(Scheme)\shell\open\command" Type="string"
+           Value="&quot;[INSTALLFOLDER]rl-launcher.exe&quot; --invite &quot;%1&quot;" />
+      </Component>
+      <Component Id="MenuEntry" Guid="*" Bitness="always64">
+        <RegistryValue Root="HKCU" Key="Software\$(InstallName)\Installer" Name="Menu" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\$(InstallName)\Installer" Name="ClientPath" Type="string" Value="[INSTALLFOLDER]" />
+        <Shortcut Id="OpenCompanion" Directory="ProgramMenuFolder" Name="$(ProductName)" Target="[INSTALLFOLDER]rl-launcher.exe" WorkingDirectory="INSTALLFOLDER" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>
