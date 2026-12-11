@@ -4,8 +4,9 @@ param(
     [Parameter(Mandatory)][string]$ReleaseInputs,
     [string]$QualificationEvidence,
     [switch]$Qualification,
+    [switch]$PrivateTest,
     [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{40}$')][string]$SigningCertificateThumbprint,
-    [Parameter(Mandatory)][uri]$TimestampUrl,
+    [uri]$TimestampUrl,
     [string]$SignTool = 'signtool.exe',
     [string]$Wix = $(if ($env:RLLAN_WIX) { $env:RLLAN_WIX } else { 'wix' }),
     [switch]$MachineCertificateStore,
@@ -16,19 +17,24 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
 $ReleaseInputs = (Resolve-Path -LiteralPath $ReleaseInputs).Path
-if (!$Qualification) {
+if ($PrivateTest -and ($Qualification -or $UpdateUrl -or $QualificationEvidence)) {
+    throw 'Private test packaging uses manual delivery and separate output.'
+}
+if (!$Qualification -and !$PrivateTest) {
     if (!$QualificationEvidence) { throw 'Supply -QualificationEvidence for a production package.' }
     $QualificationEvidence = (Resolve-Path -LiteralPath $QualificationEvidence).Path
 }
-if ($TimestampUrl.Scheme -notin 'http','https') { throw 'Supply an RFC 3161 timestamp server URL.' }
+if ((!$PrivateTest -or $TimestampUrl) -and $TimestampUrl.Scheme -notin 'http','https') {
+    throw 'Supply an RFC 3161 timestamp server URL.'
+}
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
     throw 'Run packaging on Windows x64.'
 }
 $certificateStore = if ($MachineCertificateStore) { 'LocalMachine' } else { 'CurrentUser' }
 $cert = Get-Item -LiteralPath "Cert:\$certificateStore\My\$SigningCertificateThumbprint"
 if (!$cert.HasPrivateKey) { throw 'The selected signing certificate has no accessible private key.' }
-if ($Qualification -ne ($cert.Subject -eq $cert.Issuer)) {
-    throw 'Select a dedicated self-signed certificate for qualification or a CA-issued identity for production.'
+if (($Qualification -or $PrivateTest) -ne ($cert.Subject -eq $cert.Issuer)) {
+    throw 'Select a self-signed test certificate or a CA-issued production identity.'
 }
 $SignTool = (Get-Command $SignTool -CommandType Application).Source
 $Wix = (Get-Command $Wix -CommandType Application).Source
@@ -47,8 +53,8 @@ if ($env:RLLAN_QUALIFICATION_PUBLISHER_KEY -and
 }
 $keyFile = (Resolve-Path -LiteralPath $keyFile).Path
 $clients = 'rl-desktop','rl-engine','rl-cli','rl-launcher','rl-broker','rl-setup'
-$mode = if ($Qualification) { 'qualification' } else { 'distribution' }
-$label = if ($Qualification) { 'qualification' } else { 'release' }
+$mode = if ($PrivateTest) { 'private-test' } elseif ($Qualification) { 'qualification' } else { 'distribution' }
+$label = if ($PrivateTest) { 'private-test' } elseif ($Qualification) { 'qualification' } else { 'release' }
 
 function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments | Out-Host
@@ -91,6 +97,9 @@ try {
     if (!$version -or ($metadata.packages | Where-Object { $_.version -ne $version })) {
         throw 'The workspace must use a single stable release version.'
     }
+    if ($PrivateTest -and [version]$version -ge [version]'0.1.0') {
+        throw 'Use a package version below 0.1.0 so the first production MSI can supersede the private test.'
+    }
     $final = Join-Path $root ".local/packages/$mode/$version/verified"
     if (Test-Path -LiteralPath $final) { throw "A verified package already exists at $final." }
 
@@ -101,7 +110,8 @@ try {
     }
     Invoke-Checked cargo (@('build','--release','--locked','--target',$target) + $selection)
     $bin = Join-Path $env:CARGO_TARGET_DIR "$target/release"
-    $sign = @('sign','/sha1',$SigningCertificateThumbprint,'/fd','SHA256','/tr',$TimestampUrl.AbsoluteUri,'/td','SHA256')
+    $sign = @('sign','/sha1',$SigningCertificateThumbprint,'/fd','SHA256')
+    if ($TimestampUrl) { $sign += @('/tr',$TimestampUrl.AbsoluteUri,'/td','SHA256') }
     if ($MachineCertificateStore) { $sign += '/sm' }
     foreach ($client in $clients) {
         $path = Join-Path $staged "$client.exe"
@@ -112,7 +122,7 @@ try {
     $xtask = @('run','-p','xtask','--release','--locked','--')
     $release = @('release','--inputs',$ReleaseInputs,'--signed-bin',$staged,'--output',$payload)
     $msi = @('msi','--payload',$payload,'--output-dir',$package)
-    if ($Qualification) {
+    if ($Qualification -or $PrivateTest) {
         $release += '--qualification'
         $msi += '--qualification'
     } else {
@@ -122,16 +132,21 @@ try {
     Invoke-Checked cargo ($xtask + $msi)
     $basename = "RL-LAN-Companion-$version-x64-$label.msi"
     $asset = Join-Path $package $basename
+    if ($PrivateTest) {
+        [IO.File]::Move((Join-Path $package "RL-LAN-Companion-$version-x64-qualification.msi"), $asset)
+    }
     Invoke-Checked $SignTool ($sign + $asset)
     $inspect = @{
         Msi = $asset; Payload = $payload; Version = $version; Thumbprint = $SigningCertificateThumbprint
         SignTool = $SignTool; Wix = $Wix; Inspection = (Join-Path $work 'inspection'); Online = [bool]$UpdateUrl
+        PrivateTestWithoutTimestamp = [bool]($PrivateTest -and !$TimestampUrl)
     }
     $record = & "$source/packaging/windows/verify-package.ps1" @inspect
     $checksum = Join-Path $package 'SHA256SUMS.txt'
     "$($record.msiSha256)  $basename" | Set-Content -LiteralPath $checksum -Encoding ascii
     $record.sourceCommit = $commit
     $record.mode = $mode
+    $record.timestamped = [bool]$TimestampUrl
     $record.signer = $cert.Subject
     $record.thumbprint = $cert.Thumbprint
     $record.checksumSha256 = (Get-FileHash -LiteralPath $checksum).Hash.ToLowerInvariant()

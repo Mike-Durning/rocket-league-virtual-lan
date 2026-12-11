@@ -7,7 +7,8 @@ param(
     [Parameter(Mandatory)][string]$SignTool,
     [Parameter(Mandatory)][string]$Wix,
     [Parameter(Mandatory)][string]$Inspection,
-    [switch]$Online
+    [switch]$Online,
+    [switch]$PrivateTestWithoutTimestamp
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +19,9 @@ function Get-Digest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 function Confirm-Signed([string]$Path) {
-    & $SignTool verify /pa /all /tw $Path | Out-Host
+    $verify = @('verify','/pa','/all')
+    if (!$PrivateTestWithoutTimestamp) { $verify += '/tw' }
+    & $SignTool @verify $Path | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Signature or timestamp verification failed for $Path." }
     $signature = Get-AuthenticodeSignature -LiteralPath $Path
     if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $Thumbprint) {

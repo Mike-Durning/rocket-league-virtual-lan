@@ -5392,7 +5392,7 @@ dependencies = [
 
 [[package]]
 name = "rl-broker"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5404,7 +5404,7 @@ dependencies = [
 
 [[package]]
 name = "rl-cli"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5417,7 +5417,7 @@ dependencies = [
 
 [[package]]
 name = "rl-community"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -5445,7 +5445,7 @@ dependencies = [
 
 [[package]]
 name = "rl-desktop"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "eframe",
@@ -5470,7 +5470,7 @@ dependencies = [
 
 [[package]]
 name = "rl-distribution"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -5494,7 +5494,7 @@ dependencies = [
 
 [[package]]
 name = "rl-engine"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -5527,7 +5527,7 @@ dependencies = [
 
 [[package]]
 name = "rl-engine-worker"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "rl-engine",
@@ -5541,7 +5541,7 @@ dependencies = [
 
 [[package]]
 name = "rl-launcher"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5554,7 +5554,7 @@ dependencies = [
 
 [[package]]
 name = "rl-maps"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "flate2",
@@ -5576,7 +5576,7 @@ dependencies = [
 
 [[package]]
 name = "rl-platform"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "directories",
@@ -5597,7 +5597,7 @@ dependencies = [
 
 [[package]]
 name = "rl-preview"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -5617,7 +5617,7 @@ dependencies = [
 
 [[package]]
 name = "rl-protocol"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -5637,7 +5637,7 @@ dependencies = [
 
 [[package]]
 name = "rl-server"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5649,7 +5649,7 @@ dependencies = [
 
 [[package]]
 name = "rl-setup"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5664,7 +5664,7 @@ dependencies = [
 
 [[package]]
 name = "rl-test-guest"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "rand 0.10.3",
@@ -5678,7 +5678,7 @@ dependencies = [
 
 [[package]]
 name = "rl-transport"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "bytes",
@@ -8373,7 +8373,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
